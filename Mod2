@@ -1,23 +1,39 @@
-Public Const TRACE_MODE As Boolean = True
+Option Explicit
 
-Public Sub TraceStart(ByVal procName As String)
-    If Not TRACE_MODE Then Exit Sub
-    Debug.Print Format(Now, "yyyy/mm/dd hh:nn:ss") & " [START] " & procName
+Public Sub mBatchK2V(ByVal key As String, _
+                    ByVal wsSearch As String, _
+                    ByVal colSearch As String, _
+                    ByVal colRet As String, _
+                    ByVal colOut As String, _
+                    Optional ByVal errMsg As String = "※一致なし※")
+
+Dim Reslt As String
+Dim r As Range
+Dim rng As Range
+
+Dim wb As Workbook
+
+Dim wsFrom As Worksheet
+Dim wsDst As Worksheet
+
+Set wb = GetCurrentWorkbook()
+Set wsFrom = wb.Worksheets(Trim(Split(key, "!")(0)))
+Set wsDst = wb.Worksheets(Trim(Split(colOut, "!")(0)))
+    
+Set rng = wsFrom.Range(Trim(Split(key, "!")(1)))
+For Each r In rng
+    Result = fKey2Val(r.Value, fTrimL(wsSearch), colSearch, colRet, errMsg)
+    wsDst.Cells(r.row, wsDst.Range(colOut).Column).Value = Result
+Next r
+
 End Sub
 
-Public Sub TraceEnd(ByVal procName As String)
-    If Not TRACE_MODE Then Exit Sub
-    Debug.Print Format(Now, "yyyy/mm/dd hh:nn:ss") & " [END]   " & procName
-End Sub
 
-Public Sub TraceInfo(ByVal label As String, Optional ByVal value As Variant = "")
-    If Not TRACE_MODE Then Exit Sub
-    Debug.Print Format(Now, "yyyy/mm/dd hh:nn:ss") & " [INFO]  " & label & " = " & CStr(value)
-End Sub
-
-Public Sub TraceError(ByVal procName As String, ByVal errNo As Long, ByVal errDesc As String)
-    If Not TRACE_MODE Then Exit Sub
-    Debug.Print Format(Now, "yyyy/mm/dd hh:nn:ss") & " [ERROR] " & procName & _
-                " / " & errNo & " / " & errDesc
-End Sub
-
+'M(mBatchK2V,01_サンプル作成_BatchK2V!$E$24:$E$28,L[TEST_K2VSheet],A,B,01_サンプル作成_BatchK2V!$F$24,※一致なし※)
+'mBatchK2V
+'01_サンプル作成_BatchK2V!$E$24:$E$28
+'L [TEST_K2VSheet]
+'A
+'B
+'01_サンプル作成_BatchK2V!$F$24
+'※一致なし※
