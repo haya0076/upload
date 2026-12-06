@@ -126,6 +126,42 @@ End Function
 
 
 '========================================
+' Mod_Batch.bas
+'========================================
+
+Public Sub mBatchK2V(ByVal key As String, _
+                    ByVal wsSearch As String, _
+                    ByVal colSearch As String, _
+                    ByVal colRet As String, _
+                    ByVal colOut As String, _
+                    Optional ByVal errMsg As String = "※一致なし※")
+
+Dim Reslt As String
+Dim r As Range
+Dim rng As Range
+
+Dim wb As Workbook
+
+Dim wsFrom As Worksheet
+Dim wsDst As Worksheet
+
+Set wb = GetCurrentWorkbook()
+Set wsFrom = wb.Worksheets(Trim(Split(key, "!")(0)))
+Set wsDst = wb.Worksheets(Trim(Split(colOut, "!")(0)))
+    
+Set rng = wsFrom.Range(Trim(Split(key, "!")(1)))
+For Each r In rng
+    Result = fKey2Val(r.Value, fTrimL(wsSearch), colSearch, colRet, errMsg)
+    wsDst.Cells(r.row, wsDst.Range(colOut).Column).Value = Result
+Next r
+
+End Sub
+
+
+
+
+
+'========================================
 ' Mod_CodeAnalysis_Helper.bas
 '========================================
 
@@ -1461,6 +1497,28 @@ Public Sub RunMacroInvocation( _
                 Invocation.GetArgument(4), _
                 Invocation.GetArgument(5)
 
+
+        Case 6
+            Application.Run procedureName, _
+                Invocation.GetArgument(1), _
+                Invocation.GetArgument(2), _
+                Invocation.GetArgument(3), _
+                Invocation.GetArgument(4), _
+                Invocation.GetArgument(5), _
+                Invocation.GetArgument(6)
+                
+        
+        Case 7
+            Application.Run procedureName, _
+                Invocation.GetArgument(1), _
+                Invocation.GetArgument(2), _
+                Invocation.GetArgument(3), _
+                Invocation.GetArgument(4), _
+                Invocation.GetArgument(5), _
+                Invocation.GetArgument(6), _
+                Invocation.GetArgument(7)
+                        
+                        
         Case Else
             RaiseStatusError vbObjectError + 1001, _
                       "RunMacroInvocation", _
@@ -1573,6 +1631,14 @@ End Sub
 ' Mod_ExDsl_CmdL.bas
 '========================================
 
+
+' @Summary: L[] 形式から内容を取り出す
+Public Function fTrimL(ByVal str As String) As String
+
+fTrimL = fSplitBetween(str, "L[", "]")
+
+End Function
+
 ' @Feature: Macro
 ' @Section: Syntax
 ' @Role: Builder
@@ -1682,7 +1748,7 @@ Public Sub ReorderSheets( _
     row = rng.row + 1
 
     Dim sheetNameColumn As Long
-    sheetNameColumn = rng.column
+    sheetNameColumn = rng.Column
 
     Dim targetPosition As Long
     targetPosition = 1
@@ -2164,13 +2230,13 @@ Public Sub BuildNestedCodeJp( _
     Set baseCols = GetHeaderMap( _
         ws, _
         baseHeader.row, _
-        baseHeader.column _
+        baseHeader.Column _
     )
 
     Set outCols = GetHeaderMap( _
         ws, _
         outHeader.row, _
-        outHeader.column _
+        outHeader.Column _
     )
 
 
@@ -2204,7 +2270,7 @@ Public Sub BuildNestedCodeJp( _
     ClearNestedCodeOutput _
         ws, _
         outRow, _
-        outHeader.column, _
+        outHeader.Column, _
         outCols.Count
 
 
@@ -2342,7 +2408,7 @@ Public Sub GetTagList( _
     Dim outCol As Long
 
     outRow = outHeader.row + 1
-    outCol = outHeader.column
+    outCol = outHeader.Column
 
 
     '----------------------------------
@@ -2494,7 +2560,7 @@ Public Sub ReplaceTagList( _
     Dim baseCol As Long
 
     rowIndex = headerCell.row + 1
-    baseCol = headerCell.column
+    baseCol = headerCell.Column
 
 
     Do While Len(CStr( _
@@ -3033,7 +3099,7 @@ Function GetValueByKey( _
         Exit Function
     End If
 
-    GetValueByKey = fGetCellData_to_GetCellData( _
+    GetValueByKey = GetCellData( _
         resolvedWbName, _
         wsName, _
         key, _
@@ -3063,7 +3129,7 @@ Private Function ResolveColumn( _
         If Right$(columnSpec, 1) <> "]" Then Exit Function
         If Len(columnSpec) <= 2 Then Exit Function
 
-        ResolveColumn = fSearchField_fPg_searchCol_to_FindColumnByHeader( _
+        ResolveColumn = FindColumnByHeader( _
             Mid$(columnSpec, 2, Len(columnSpec) - 2), _
             wsName, _
             wbName _
@@ -3074,7 +3140,7 @@ Private Function ResolveColumn( _
         ResolveColumn = Workbooks(wbName) _
             .Worksheets(wsName) _
             .Columns(columnSpec) _
-            .column
+            .Column
 
     End If
 
@@ -3085,7 +3151,7 @@ End Function
 ' @Role: Getter
 ' @Summary: 実データ取得
 ' @Status: Review
-Private Function fGetCellData_to_GetCellData( _
+Private Function GetCellData( _
     wbName As String, _
     wsName As String, _
     key As String, _
@@ -3104,10 +3170,10 @@ Private Function fGetCellData_to_GetCellData( _
         matchRow = Application.match(key, keyColumnRange, 0)
 
         If Not IsError(matchRow) Then
-            fGetCellData_to_GetCellData = _
+            GetCellData = _
                 .Cells(CLng(matchRow), returnColumn).Value
         Else
-            fGetCellData_to_GetCellData = errorValue
+            GetCellData = errorValue
         End If
 
     End With
@@ -4167,7 +4233,7 @@ End Function
 ' @Role: Search
 ' @Summary: Worksheetの1行目から指定ヘッダ名に一致する列番号を返す
 ' @Status: Review
-Public Function fSearchField_fPg_searchCol_to_FindColumnByHeader( _
+Public Function FindColumnByHeader( _
     ByVal key As String, _
     ByVal wsName As String, _
     ByVal wbName As String _
@@ -4183,9 +4249,9 @@ Public Function fSearchField_fPg_searchCol_to_FindColumnByHeader( _
         matchColumn = Application.match(key, headerRow, 0)
 
         If Not IsError(matchColumn) Then
-            fSearchField_fPg_searchCol_to_FindColumnByHeader = CLng(matchColumn)
+            FindColumnByHeader = CLng(matchColumn)
         Else
-            fSearchField_fPg_searchCol_to_FindColumnByHeader = 0
+            FindColumnByHeader = 0
         End If
 
     End With
@@ -4305,7 +4371,7 @@ Public Sub ClearListTable( _
     Dim colCount As Long
 
     startRow = headerRange.row + 1
-    startCol = headerRange.column
+    startCol = headerRange.Column
     colCount = headerRange.Columns.Count
 
     Dim lastRow As Long
@@ -4647,7 +4713,7 @@ Public Function GetHeaderMap( _
     lastCol = ws.Cells( _
         headerRow, _
         ws.Columns.Count _
-    ).End(xlToLeft).column
+    ).End(xlToLeft).Column
 
 
     Dim columnIndex As Long
@@ -5189,7 +5255,7 @@ Public Sub InsertRow_Down()
     Dim targetCol As Long
 
     targetRow = ActiveCell.row
-    targetCol = ActiveCell.column
+    targetCol = ActiveCell.Column
 
     Selection.EntireRow.Insert _
         Shift:=xlDown, _
@@ -5210,7 +5276,7 @@ Public Sub DeleteRow_Up()
     Dim targetCol As Long
 
     targetRow = Selection.row
-    targetCol = ActiveCell.column
+    targetCol = ActiveCell.Column
 
     Selection.EntireRow.Delete Shift:=xlUp
 
@@ -5229,7 +5295,7 @@ Public Sub DeleteCol_Left()
     Dim targetCol As Long
 
     targetRow = ActiveCell.row
-    targetCol = Selection.column
+    targetCol = Selection.Column
 
     Selection.EntireColumn.Delete Shift:=xlToLeft
 
@@ -5249,7 +5315,7 @@ Public Sub InsertCol_Right()
     Dim targetCol As Long
 
     targetRow = ActiveCell.row
-    targetCol = ActiveCell.column
+    targetCol = ActiveCell.Column
 
     Selection.EntireColumn.Insert _
         Shift:=xlToRight, _
@@ -5290,7 +5356,7 @@ Public Sub MoveRowUp()
     Dim columnIndex As Long
 
     rowIndex = Selection.row
-    columnIndex = Selection.column
+    columnIndex = Selection.Column
 
     If rowIndex <= 1 Then Exit Sub
 
@@ -5321,7 +5387,7 @@ Public Sub MoveRowDown()
     Dim columnIndex As Long
 
     rowIndex = Selection.row
-    columnIndex = Selection.column
+    columnIndex = Selection.Column
 
     If rowIndex >= ws.rows.Count Then Exit Sub
 
@@ -5354,7 +5420,7 @@ Public Sub Hidden_rows()
     Dim currentCol As Long
 
     currentRow = Selection.row
-    currentCol = Selection.column
+    currentCol = Selection.Column
 
     If currentCol <= 1 Then
         MsgBox "親階層がありません", vbExclamation
@@ -5429,7 +5495,7 @@ Public Sub Expand_rows()
     Dim parentCol As Long
 
     startRow = Selection.row
-    parentCol = Selection.column
+    parentCol = Selection.Column
 
 
     Dim endRow As Long
@@ -7600,8 +7666,8 @@ Public Sub test_Cdsview()
         headerRow = 3
         dataStartRow = 4
         rowEnd = 13
-        colStart = .Columns("C").column
-        colEnd = .Columns("F").column
+        colStart = .Columns("C").Column
+        colEnd = .Columns("F").Column
         
         Set rngHeader = .Range( _
             .Cells(headerRow, colStart), _
@@ -7627,8 +7693,8 @@ Public Sub test_Cdsview()
         headerRow = 4
         dataStartRow = 5
         rowEnd = 10
-        colStart = .Columns("B").column
-        colEnd = .Columns("E").column
+        colStart = .Columns("B").Column
+        colEnd = .Columns("E").Column
         
         Set rngHeader = .Range( _
             .Cells(headerRow, colStart), _
@@ -7725,8 +7791,8 @@ Public Sub test_Koumoku()
         headerRow = 3
         dataStartRow = 8
         rowEnd = 15
-        colStart = .Columns("B").column
-        colEnd = .Columns("G").column
+        colStart = .Columns("B").Column
+        colEnd = .Columns("G").Column
         
         Set rngHeader = .Range( _
             .Cells(headerRow, colStart), _
@@ -7753,8 +7819,8 @@ Public Sub test_Koumoku()
         headerRow = 3
         dataStartRow = 8
         rowEnd = 15
-        colStart = .Columns("B").column
-        colEnd = .Columns("G").column
+        colStart = .Columns("B").Column
+        colEnd = .Columns("G").Column
         
         Set rngHeader = .Range( _
             .Cells(headerRow, colStart), _
@@ -7799,7 +7865,6 @@ End Sub
 '========================================
 ' Test_clsTBL.bas
 '========================================
-
 
 Public Sub testInit()
 
@@ -7940,6 +8005,7 @@ End Sub
 '========================================
 ' Test_ExDSL.bas
 '========================================
+
 Public Sub TEST_MACRO(Optional ByVal str As String, _
                         Optional ByVal num As String, _
                         Optional ByVal num2 As String)
@@ -7950,7 +8016,6 @@ Debug.Print "num = " & num
 Debug.Print "num2 = " & num2
 
 End Sub
-
 
 
 
